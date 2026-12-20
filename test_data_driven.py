@@ -1,4 +1,5 @@
 import csv
+import os
 from pathlib import Path
 
 import pytest
@@ -16,7 +17,7 @@ BASE_URL = "https://automationexercise.com"
 def read_login_data():
 
     csv_path = (
-        Path(__file__).resolve().parents[1]
+        Path(__file__).resolve().parent
         / "test_data"
         / "login_data.csv"
     )
@@ -32,20 +33,30 @@ def driver():
 
     options = webdriver.ChromeOptions()
     options.add_argument("--headless=new")
+    options.add_argument("--no-sandbox")
+    options.add_argument("--disable-dev-shm-usage")
     options.add_argument("--window-size=1920,1080")
 
-    service = Service(
-        str(
-            Path(__file__).resolve().parents[1]
+    # GitHub Actions (Linux)
+    if os.getenv("GITHUB_ACTIONS") == "true":
+
+        browser = webdriver.Chrome(options=options)
+
+    # Local Windows system
+    else:
+
+        driver_path = (
+            Path(__file__).resolve().parent
             / "drivers"
             / "chromedriver.exe"
         )
-    )
 
-    browser = webdriver.Chrome(
-        service=service,
-        options=options
-    )
+        service = Service(str(driver_path))
+
+        browser = webdriver.Chrome(
+            service=service,
+            options=options
+        )
 
     yield browser
 
@@ -71,17 +82,19 @@ def test_login_with_csv_data(driver, test_data):
     email_field.send_keys(test_data["email"])
 
     # Enter password from CSV
-    password_field = driver.find_element(
-        By.CSS_SELECTOR,
-        "input[data-qa='login-password']"
+    password_field = wait.until(
+        EC.visibility_of_element_located(
+            (By.CSS_SELECTOR, "input[data-qa='login-password']")
+        )
     )
 
     password_field.send_keys(test_data["password"])
 
-    # Click login
-    login_button = driver.find_element(
-        By.CSS_SELECTOR,
-        "button[data-qa='login-button']"
+    # Click login button
+    login_button = wait.until(
+        EC.element_to_be_clickable(
+            (By.CSS_SELECTOR, "button[data-qa='login-button']")
+        )
     )
 
     driver.execute_script(
