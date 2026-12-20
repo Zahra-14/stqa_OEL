@@ -1,0 +1,46 @@
+name: Selenium and API Automated Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  automated-tests:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: SQA_OEL_AutomationExercise
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest selenium requests pytest-html
+
+      - name: Create reports directory
+        run: mkdir -p reports
+
+      - name: Run all automated tests
+        run: |
+          python -m pytest tests/ -v --html=reports/test-report.html --self-contained-html
+
+      - name: Upload test execution report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: automated-test-report
+          path: SQA_OEL_AutomationExercise/reports/test-report.html
+          if-no-files-found: warn
