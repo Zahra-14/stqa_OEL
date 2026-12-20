@@ -1,0 +1,3 @@
+email,password,expected_message
+invalid_user123@example.com,wrong123,Your email or password is incorrect!
+unregistered456@example.com,test456,Your email or password is incorrect!
